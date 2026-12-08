@@ -6,3 +6,6 @@ INFO | __main__ | Loaded configuration: C:\Users\adame\Documents\Studia\PitE\pie
 INFO | run_stream | Recording session: C:\Users\adame\Documents\Studia\PitE\pie_lab\room_visualv2\output\sessions\20261202T080128_084646Z_6f095695
 INFO | run_stream | Ctrl+C received; closing the current recording.
 INFO | run_stream | Session interrupted: 2 raw readings saved
+INFO | room_sensors.run | Loaded configuration: C:\Users\Wiktor\Desktop\programiwanie\PiE\10.11\room_sensor_generators\pie_lab\room_visualv2\config\simulation_quick.json
+INFO | room_sensors.run_stream | Recording session: C:\Users\Wiktor\Desktop\programiwanie\PiE\10.11\room_sensor_generators\pie_lab\room_visualv2\output\sessions\20261208T210230_067215Z_b5dd93f0
+INFO | room_sensors.run_stream | Session completed: 10 raw readings saved

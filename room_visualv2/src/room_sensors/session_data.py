@@ -14,6 +14,8 @@ from statistics import fmean, median
 from room_sensors.calibration import calibrate_value
 from room_sensors.records import parse_record
 
+from statistics import fmean, median, stdev
+
 SeriesKey = tuple  # (room, sensor_id, metric)
 
 
@@ -174,19 +176,37 @@ class Stats:
     minimum: float
     maximum: float
     unit: str
+    median: float = 0.0
+    sample_sd: float | None = None
+    delta: float = 0.0
+    anomalies: int = 0
 
 
 def series_stats(readings: list) -> dict:
-    """Whole-session statistics per series that has at least one reading."""
+    """Whole-session statistics and anomaly detection per series."""
     grouped = {}
     for r in readings:
         grouped.setdefault(r.key, []).append(r)
     result = {}
     for key, rows in grouped.items():
-        values = [r.value for r in rows]
-        latest = max(rows, key=lambda r: r.time)
-        result[key] = Stats(len(rows), latest.value, fmean(values), min(values),
-                            max(values), latest.unit)
+        ordered = sorted(rows, key=lambda r: r.time)
+        values = [r.value for r in ordered]
+        mean_val = fmean(values)
+        sd_val = stdev(values) if len(values) >= 2 else None
+        anomalies = (sum(1 for v in values if abs(v - mean_val) > 2 * sd_val)
+                     if sd_val and sd_val > 0 else 0)
+        result[key] = Stats(
+            count=len(ordered),
+            latest=ordered[-1].value,
+            mean=mean_val,
+            minimum=min(values),
+            maximum=max(values),
+            unit=ordered[-1].unit,
+            median=median(values),
+            sample_sd=sd_val,
+            delta=ordered[-1].value - ordered[0].value,
+            anomalies=anomalies,
+        )
     return result
 
 

@@ -86,9 +86,12 @@ def render_overview(readings, meta):
                         st.metric(label, "no data")
                         continue
                     s = stats[key]
-                    st.metric(label, f"{number(s.latest)} {s.unit}")
-                    st.caption(f"mean {number(s.mean)} · min {number(s.minimum)} – "
-                               f"max {number(s.maximum)} · n={s.count}")
+                    st.metric(label, f"{number(s.latest)} {s.unit}",
+                              delta=f"{s.delta:+.2f} {s.unit} vs start")
+                    st.caption(f"mean {number(s.mean)} · median {number(s.median)} · "
+                               f"min {number(s.minimum)} – max {number(s.maximum)} · n={s.count}")
+                    sd_text = number(s.sample_sd) if s.sample_sd is not None else "n/a"
+                    st.caption(f"SD: {sd_text} · anomalies (>2 SD): {s.anomalies}")
                     note = calibration_label(meta, key)
                     if note:
                         st.caption(note)
@@ -176,6 +179,7 @@ def render_health(readings, meta, now):
                                        for g in chosen.gaps]), hide_index=True)
         else:
             st.caption("No gaps for this series.")
+
 
 
 def render_session(info):

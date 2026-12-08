@@ -1,0 +1,7 @@
+INFO | room_sensors.run | Loaded configuration: C:\Users\Wiktor\Desktop\programiwanie\PiE\10.11\room_sensor_generators\pie_lab\room_visualv2\config\example.json
+INFO | room_sensors.file_workflow | Reading csv input: C:\Users\Wiktor\Desktop\programiwanie\PiE\10.11\room_sensor_generators\pie_lab\room_visualv2\data\readings.csv
+INFO | room_sensors.file_workflow | Read 36 raw records in 6 distinct series
+INFO | room_sensors.file_workflow | Selected 6 records for {'room': 'laboratory', 'sensor_id': 'station-01', 'metric': 'temperature'}
+INFO | room_sensors.file_workflow | Calibration enabled: scale=1.02, offset=-0.4
+INFO | room_sensors.file_workflow | Saved processed readings: C:\Users\Wiktor\Desktop\programiwanie\PiE\10.11\room_sensor_generators\pie_lab\room_visualv2\output\calibrated.csv
+INFO | room_sensors.file_workflow | Saved summary and raw exploration: C:\Users\Wiktor\Desktop\programiwanie\PiE\10.11\room_sensor_generators\pie_lab\room_visualv2\output\summary.json
