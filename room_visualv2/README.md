@@ -56,11 +56,13 @@ room-dashboard                      # sessions in ./output/sessions, on 127.0.0.
 room-dashboard path/to/sessions     # another folder
 ```
 
-Pick a session in the sidebar, then switch between three views: **Room overview** (latest value,
-mean, min, max per series), **Compare rooms** (one chart per unit on a shared time axis with a
-time-range slider) and **Sensor health** (readings, gaps and silent sensors against the expected
-interval). Values are shown after calibration for the series that has coefficients; the others
-are shown as recorded.
+Pick a session in the sidebar, then switch between three views: **Room overview** (per room the
+share of time in the comfort range, 20–24 °C and 30–60 % humidity; per series the latest value,
+change since the start, mean, median, min, max, SD and anomaly count), **Compare rooms** (one
+chart per unit on a shared time axis with a time-range slider; anomalies, readings more than
+2 SD from their series' mean, are red dots) and **Sensor health** (readings, gaps and silent
+sensors against the expected interval). Values are shown after calibration for the series that
+has coefficients; the others are shown as recorded.
 
 To watch a recording live, start a collector in one terminal and the page in another. A session
 that is still `running` refreshes itself (**Auto-refresh**, every 2 to 30 s). A session started

@@ -25,7 +25,7 @@ implemented; there are no live exercise stubs in the Python modules.
 | G4: Lazy selection/calibration | `streaming.select_calibrated` | One series selected, corrected copies yielded |
 | G5: Bounded windows | `streaming.rolling_windows` | Independent snapshots, at most the configured size |
 | G6: Continuous recording | `recording.append_reading` | One JSON line per reading, flushed immediately |
-| D1: Session explorer (logic) | `session_data.py` | Tolerant loading, calibration of the selected series, statistics, gaps and health |
+| D1: Session explorer (logic) | `session_data.py` | Tolerant loading, calibration of the selected series, statistics, anomalies (> 2 SD), comfort-range share per room, gaps and health |
 | D2: Session explorer (UI) | `dashboard.py` | Three views, live refresh; see `docs/05_DASHBOARD.md` |
 
 The command `python -m unittest discover -s checks -p "test_*.py"` runs every check
