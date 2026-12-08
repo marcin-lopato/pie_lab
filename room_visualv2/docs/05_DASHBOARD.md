@@ -6,18 +6,22 @@ A read-only Streamlit page for looking at recorded sensor sessions. It never wri
 
 ## Run it
 
-Use Python 3.11+ for the page (the collector itself needs only the standard library):
+Use Python 3.11+ for the page (the collector itself needs only the standard library).
+Install the package with its `dashboard` extra (Streamlit), then start the page from the
+project folder:
 
 ```bash
-python -m pip install -r requirements-dashboard.txt
-python -m streamlit run dashboard.py --server.address=127.0.0.1
+python -m pip install -e .[dashboard]
+room-dashboard
 ```
 
-To read sessions from another folder, add it after `--`:
-`python -m streamlit run dashboard.py --server.address=127.0.0.1 -- path/to/sessions`.
-The default folder is `output/sessions` next to `dashboard.py`.
+`room-dashboard` (in `src/room_sensors/launch.py`) runs
+`streamlit run dashboard.py --server.address=127.0.0.1` for you. The default folder is
+`output/sessions` in the folder you start it from; to read another one, name it:
+`room-dashboard path/to/sessions`. Streamlit options go first, in `--name=value` form,
+e.g. `room-dashboard --server.port=8600 path/to/sessions`.
 
-Record something first, for example `python run.py config/simulation_continuous.json`
+Record something first, for example `room-run config/simulation_continuous.json`
 (stop with Ctrl+C). A session that is still `running` refreshes by itself (see below).
 The list of sessions is read when the page loads: press **Reload / rescan** in the sidebar
 to pick up a session that was started after you opened the page. The selected session

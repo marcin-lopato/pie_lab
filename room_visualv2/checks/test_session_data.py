@@ -19,11 +19,13 @@ try:
 except ImportError:  # the collector needs only the standard library; the dashboard is optional
     AppTest = None
 
-from records import UNITS
-from session_data import (Calibration, GAP_FACTOR, Reading, SessionMeta, apply_calibration,
-                          calibration_label, find_gaps, read_meta, read_raw, reference_time,
-                          series_health, series_keys, series_stats, find_sessions, thin,
-                          utc_wall_clock)
+import room_sensors
+from room_sensors.records import UNITS
+from room_sensors.session_data import (Calibration, GAP_FACTOR, Reading, SessionMeta,
+                                       apply_calibration, calibration_label, find_gaps,
+                                       read_meta, read_raw, reference_time, series_health,
+                                       series_keys, series_stats, find_sessions, thin,
+                                       utc_wall_clock)
 
 LAB = ("laboratory", "station-01", "temperature")
 T0 = datetime(2026, 1, 1, tzinfo=timezone.utc)
@@ -290,7 +292,8 @@ class DiscoveryChecks(TempDirTestCase):
         self.assertTrue(all(b > a for a, b in zip(thinned, thinned[1:])))
 
 
-ROOT = Path(__file__).resolve().parents[1]
+# The same dashboard.py that `room-dashboard` launches: the imported package's copy.
+DASHBOARD = Path(room_sensors.__file__).with_name("dashboard.py")
 HUMIDITY = ("laboratory", "station-01", "humidity")
 PRESSURE = ("laboratory", "station-01", "pressure")
 
@@ -308,7 +311,7 @@ def four_sensors():
             sensor(metric="humidity"), sensor(metric="pressure")]
 
 
-@unittest.skipIf(AppTest is None, "streamlit is not installed (see requirements-dashboard.txt)")
+@unittest.skipIf(AppTest is None, "streamlit is not installed (pip install -e .[dashboard])")
 class DashboardSmokeChecks(TempDirTestCase):
     def setUp(self):
         super().setUp()
@@ -321,7 +324,7 @@ class DashboardSmokeChecks(TempDirTestCase):
             logging.getLogger(name).setLevel(logging.ERROR)
 
     def open_app(self):
-        return AppTest.from_file(str(ROOT / "dashboard.py"), default_timeout=60).run()
+        return AppTest.from_file(str(DASHBOARD), default_timeout=60).run()
 
     def texts(self, at):
         found = []
@@ -473,7 +476,7 @@ class DashboardSmokeChecks(TempDirTestCase):
         self.assertEqual(at.slider[0].value[1], T0 + timedelta(seconds=20))
 
 
-@unittest.skipIf(AppTest is None, "streamlit is not installed (see requirements-dashboard.txt)")
+@unittest.skipIf(AppTest is None, "streamlit is not installed (pip install -e .[dashboard])")
 class DashboardReviewChecks(TempDirTestCase):
     """Behaviour found by the final review; kept apart so the two groups stay readable."""
 
@@ -487,7 +490,7 @@ class DashboardReviewChecks(TempDirTestCase):
             logging.getLogger(name).setLevel(logging.ERROR)
 
     def open_app(self):
-        return AppTest.from_file(str(ROOT / "dashboard.py"), default_timeout=60).run()
+        return AppTest.from_file(str(DASHBOARD), default_timeout=60).run()
 
     def texts(self, at):
         found = []

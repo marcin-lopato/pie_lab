@@ -11,8 +11,8 @@ import json
 from pathlib import Path
 from statistics import fmean, median
 
-from calibration import calibrate_value
-from records import parse_record
+from room_sensors.calibration import calibrate_value
+from room_sensors.records import parse_record
 
 SeriesKey = tuple  # (room, sensor_id, metric)
 

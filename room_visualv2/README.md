@@ -1,24 +1,42 @@
 # Room sensors
 
 A small Python project in three layers: read and calibrate sensor data from files, record
-simulated paced sensors to disk, and look at the recordings in a browser. It is a folder,
-not an installable package (no `pyproject.toml`, no database, no web service).
+simulated paced sensors to disk, and look at the recordings in a browser. The code is an
+installable package, `room_sensors` (in `src/`), with three commands; there is no database and
+no web service.
 
 ```text
-files ──► select → calibrate → summary                      (run.py, files mode)
-sensors ► raw.jsonl ► select/calibrate ► window ► latest.json   (run.py, simulation mode)
-raw.jsonl + session.json ──► session explorer in the browser    (dashboard.py)
+files ──► select → calibrate → summary                      (room-run, files mode)
+sensors ► raw.jsonl ► select/calibrate ► window ► latest.json   (room-run, simulation mode)
+raw.jsonl + session.json ──► session explorer in the browser    (room-dashboard)
 ```
+
+## Install
+
+From the project folder, once (a virtual environment is recommended):
+
+```bash
+python -m venv .venv            # optional; then .venv\Scripts\activate (Windows)
+python -m pip install -e .      # the collector: standard library only
+python -m pip install -e .[dashboard]   # the same, plus Streamlit for the browser view
+```
+
+`-e` (editable) installs a link to `src/room_sensors/`, so your edits take effect without
+reinstalling.
 
 ## Quick start
 
-The collector needs only the Python standard library.
+Run the commands from the project folder: the default `config/`, `data/` and `output/` are
+looked up there. Paths *inside* a configuration file are resolved beside that file.
 
 ```bash
-python run.py                                  # finite file example (config/example.json)
-python run.py config/simulation_quick.json     # 10 simulated readings, 0.2 s apart
-python run.py config/simulation_continuous.json  # four channels until Ctrl+C
+room-run                                    # finite file example (config/example.json)
+room-run config/simulation_quick.json       # 10 simulated readings, 0.2 s apart
+room-run config/simulation_continuous.json  # four channels until Ctrl+C
+room-finite                                 # the first, setting-free assignment
 ```
+
+`python -m room_sensors [config.json]` is the same as `room-run`.
 
 Recordings go to `output/sessions/<timestamp>_<id>/`:
 
@@ -27,15 +45,15 @@ Recordings go to `output/sessions/<timestamp>_<id>/`:
 | `raw.jsonl` | every reading of every channel, **before** calibration (the archive) |
 | `session.json` | settings, status (`running` / `completed` / `interrupted` / `failed`), counts |
 | `latest.json` | the selected series: bounded window, points and statistics (replaced, not appended) |
-| `offline_config.json` | ready-made configuration that re-analyses the recording: `python run.py <path>` |
+| `offline_config.json` | ready-made configuration that re-analyses the recording: `room-run <path>` |
 
 ## Session explorer (browser view)
 
 A read-only Streamlit page (Python 3.11+, optional) for looking at the recordings:
 
 ```bash
-python -m pip install -r requirements-dashboard.txt
-python -m streamlit run dashboard.py --server.address=127.0.0.1
+room-dashboard                      # sessions in ./output/sessions, on 127.0.0.1
+room-dashboard path/to/sessions     # another folder
 ```
 
 Pick a session in the sidebar, then switch between three views: **Room overview** (latest value,
@@ -52,15 +70,19 @@ Details: [docs/05_DASHBOARD.md](docs/05_DASHBOARD.md).
 
 ## Layout
 
+All modules are in `src/room_sensors/`:
+
 | Path | Role |
 |---|---|
-| `run.py`, `run_finite.py` | entry points: configured run (files or simulation) and the first, setting-free assignment |
+| `run.py`, `run_finite.py` | entry points (`room-run`, `room-finite`): configured run (files or simulation) and the first, setting-free assignment |
+| `__main__.py`, `launch.py` | `python -m room_sensors`; `room-dashboard` (starts Streamlit with `dashboard.py`) |
 | `configuration.py`, `run_configuration.py`, `logging_service.py` | JSON validation, path resolution, logging |
 | `records.py`, `readers.py`, `storage.py` | the reading record, CSV/JSON/JSONL readers and writers |
 | `calibration.py`, `analysis.py`, `processing.py` | `scale × x + offset`, statistics, the pure processing core |
 | `simulation.py`, `streaming.py`, `recording.py` | paced generators, lazy selection and windows, session files |
 | `file_workflow.py`, `run_stream.py` | the two workflows behind `run.py` |
 | `session_data.py`, `dashboard.py` | session explorer: logic (standard library) and Streamlit page |
+| `pyproject.toml` | package metadata, the `dashboard` extra and the three commands |
 | `config/` | example configurations; `data/` example datasets (including a broken CSV) |
 | `checks/` | `unittest` checks |
 | `docs/` | numbered handouts, 01 to 06 |
@@ -72,6 +94,7 @@ Details: [docs/05_DASHBOARD.md](docs/05_DASHBOARD.md).
 python -m unittest discover -s checks -p "test_*.py"
 ```
 
+The checks import the installed package, so install it first (`pip install -e .[dashboard]`).
 On Windows one check (Ctrl+C through a POSIX signal) is skipped. The dashboard's interface
 checks need Streamlit and are skipped without it.
 
@@ -88,5 +111,5 @@ Reference guides in `guides/`: `STUDENT_GUIDE.md` and `EXTENSION_1.md` (earlier 
 `SOLUTIONS.md` and `GENERATOR_SOLUTIONS.md` (explanations), `DATA_CONTRACT.md` (record format),
 `PROGRESS.md` (task map).
 
-Only the collector (`run.py`) writes sessions; one writer per session folder. The browser view
+Only the collector (`room-run`) writes sessions; one writer per session folder. The browser view
 has no authentication, so keep it on `127.0.0.1`.

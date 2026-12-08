@@ -2,7 +2,9 @@
 > student starter so that you can compare the tasks with the completed code.
 > Statements about unfinished functions or the original uncalibrated first
 > run describe the starter, not this solved folder. Start with `run_finite.py`
-> for I1 or `run.py` for X4. See `SOLUTIONS.md` for every completed task.
+> (`room-finite`) for I1 or `run.py` (`room-run`) for X4. In this folder the
+> modules live in `src/room_sensors/`, and the starter's `python run.py` is
+> `room-run`. See `SOLUTIONS.md` for every completed task.
 
 # Extension 1 — Configure a run and keep processing functional
 
@@ -155,9 +157,12 @@ Only after that works, add an optional positional configuration path with
 `argparse`. Your target commands are:
 
 ```bash
-python run.py
-python run.py config/example.json
+room-run
+room-run config/example.json
 ```
+
+(In the packaged project `room-run` calls `run.cli()`; in the original starter the
+same commands were `python run.py` and `python run.py config/example.json`.)
 
 These two commands are the **target after X4**, not two different modes already
 implemented in the distributed baseline. The initial starter supports the first

@@ -1,0 +1,2 @@
+{"time": "2026-12-02T08:01:33.093861+00:00", "room": "laboratory", "sensor_id": "station-01", "metric": "temperature", "unit": "C", "value": 20.963977417605516}
+{"time": "2026-12-02T08:01:35.093690+00:00", "room": "laboratory", "sensor_id": "station-01", "metric": "humidity", "unit": "%", "value": 46.49860845104087}
