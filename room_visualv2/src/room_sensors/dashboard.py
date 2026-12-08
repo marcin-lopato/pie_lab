@@ -14,9 +14,10 @@ import altair as alt
 import pandas as pd
 import streamlit as st
 
-from room_sensors.session_data import (apply_calibration, calibration_label, find_sessions,
-                                       read_meta, read_raw, series_health, series_keys,
-                                       series_stats, thin, utc_wall_clock)
+from room_sensors.session_data import (ANOMALY_SD, COMFORT_RANGES, apply_calibration,
+                                       calibration_label, comfort_by_room, find_anomalies,
+                                       find_sessions, read_meta, read_raw, series_health,
+                                       series_keys, series_stats, thin, utc_wall_clock)
 
 
 def sessions_root() -> Path:
@@ -71,11 +72,37 @@ def render_banner(info, readings, meta, skipped, now):
             st.caption(f"Last write to raw.jsonl: {int((now - written).total_seconds() // 60)} min ago")
 
 
+def percent(share) -> str:
+    return "n/a" if share is None else f"{share:.0%}"
+
+
+COMFORT_UNITS = {"temperature": "°C", "humidity": "%"}
+
+
+def comfort_bands_text() -> str:
+    return " and ".join(f"{low:g}–{high:g} {COMFORT_UNITS.get(metric, '')} {metric}".strip()
+                        for metric, (low, high) in COMFORT_RANGES.items())
+
+
+def render_comfort(comfort):
+    """One percentage for the room, with the per-metric shares underneath."""
+    st.metric("Time in comfort range", percent(comfort.share))
+    parts = [f"{metric} {percent(comfort.by_metric[metric])}" for metric in comfort.metrics]
+    missing = [m for m in COMFORT_RANGES if m not in comfort.metrics]
+    note = f" · no {', '.join(missing)} sensor, judged without it" if missing else ""
+    st.caption(" · ".join(parts) + f" · over {comfort.judged_seconds / 60:.1f} min{note}")
+
+
 def render_overview(readings, meta):
     stats = series_stats(readings)
     keys = series_keys(readings, meta)
+    comfort = {c.room: c for c in comfort_by_room(readings, meta)}
+    st.caption(f"Comfort range: {comfort_bands_text()} (all at the same time). Time between "
+               "readings counts; gaps longer than 2 × the expected interval are left out.")
     for room in sorted({key[0] for key in keys}):
         st.subheader(room)
+        if room in comfort:
+            render_comfort(comfort[room])
         room_keys = [key for key in keys if key[0] == room]
         for start in range(0, len(room_keys), 4):
             chunk = room_keys[start:start + 4]
@@ -86,9 +113,12 @@ def render_overview(readings, meta):
                         st.metric(label, "no data")
                         continue
                     s = stats[key]
-                    st.metric(label, f"{number(s.latest)} {s.unit}")
-                    st.caption(f"mean {number(s.mean)} · min {number(s.minimum)} – "
-                               f"max {number(s.maximum)} · n={s.count}")
+                    st.metric(label, f"{number(s.latest)} {s.unit}",
+                              delta=f"{s.delta:+.2f} {s.unit} vs start")
+                    st.caption(f"mean {number(s.mean)} · median {number(s.median)} · "
+                               f"min {number(s.minimum)} – max {number(s.maximum)} · n={s.count}")
+                    sd_text = number(s.sample_sd) if s.sample_sd is not None else "n/a"
+                    st.caption(f"SD: {sd_text} · anomalies (>2 SD): {s.anomalies}")
                     note = calibration_label(meta, key)
                     if note:
                         st.caption(note)
@@ -124,6 +154,8 @@ def render_compare(readings, session="session"):
     if end >= last - timedelta(seconds=1):
         end = last  # the slider grid is whole seconds; never cut off the newest reading
     visible = [r for r in readings if start <= r.time <= end]
+    # Judged on the whole session, so the dots match the counts in Room overview.
+    anomalies = [r for r in find_anomalies(readings) if start <= r.time <= end]
     for unit in sorted({r.unit for r in readings}):
         by_series = {}
         for r in visible:
@@ -138,11 +170,21 @@ def render_compare(readings, session="session"):
         rows = [(utc_wall_clock(r.time), r.value, f"{r.key[0]} / {r.key[1]}")
                 for rows_ in by_series.values() for r in thin(rows_)]
         frame = pd.DataFrame(rows, columns=["time", "value", "series"])
-        st.altair_chart(alt.Chart(frame).mark_line().encode(
-            x=alt.X("time:T", title="Time (UTC)"),
-            y=alt.Y("value:Q", title=title, scale=alt.Scale(zero=False)),
-            color=alt.Color("series:N", title="Series"),
-            tooltip=["series", "time:T", "value:Q"]).properties(width="container", height=300))
+        x = alt.X("time:T", title="Time (UTC)")
+        y = alt.Y("value:Q", title=title, scale=alt.Scale(zero=False))
+        chart = alt.Chart(frame).mark_line().encode(
+            x=x, y=y, color=alt.Color("series:N", title="Series"),
+            tooltip=["series", "time:T", "value:Q"])
+        odd = [(utc_wall_clock(r.time), r.value, f"{r.key[0]} / {r.key[1]}")
+               for r in anomalies if r.unit == unit]
+        if odd:
+            dots = alt.Chart(pd.DataFrame(thin(odd), columns=["time", "value", "series"])).mark_point(
+                filled=True, color="red", size=60, opacity=1).encode(
+                x=x, y=y, tooltip=["series", "time:T", "value:Q"])
+            chart = chart + dots
+        st.altair_chart(chart.properties(width="container", height=300))
+        st.caption(f"{len(odd)} anomal{'y' if len(odd) == 1 else 'ies'} in range (red dots: "
+                   f"more than {ANOMALY_SD} SD from the series' whole-session mean).")
 
 
 STATUS_TEXT = {"ok": "OK", "gaps": "GAPS", "silent": "SILENT", "unknown": "UNKNOWN",
@@ -176,6 +218,7 @@ def render_health(readings, meta, now):
                                        for g in chosen.gaps]), hide_index=True)
         else:
             st.caption("No gaps for this series.")
+
 
 
 def render_session(info):

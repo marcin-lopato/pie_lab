@@ -9,7 +9,7 @@ from dataclasses import dataclass, replace
 from datetime import datetime, timezone
 import json
 from pathlib import Path
-from statistics import fmean, median
+from statistics import fmean, median, stdev
 
 from room_sensors.calibration import calibrate_value
 from room_sensors.records import parse_record
@@ -174,19 +174,63 @@ class Stats:
     minimum: float
     maximum: float
     unit: str
+    median: float = 0.0
+    sample_sd: float | None = None
+    delta: float = 0.0
+    anomalies: int = 0
 
 
-def series_stats(readings: list) -> dict:
-    """Whole-session statistics per series that has at least one reading."""
+ANOMALY_SD = 2  # a reading is an anomaly when it is more than this many SDs from its mean
+
+
+def _by_series(readings: list) -> dict:
+    """SeriesKey -> that series' readings, sorted by time."""
     grouped = {}
     for r in readings:
         grouped.setdefault(r.key, []).append(r)
+    return {key: sorted(rows, key=lambda r: r.time) for key, rows in grouped.items()}
+
+
+def _outside(values: list, factor: float) -> list:
+    """Flags for values more than `factor` sample SDs from the mean; none without spread."""
+    if len(values) < 2:
+        return [False] * len(values)
+    mean_val, sd_val = fmean(values), stdev(values)
+    if sd_val <= 0:
+        return [False] * len(values)
+    return [abs(v - mean_val) > factor * sd_val for v in values]
+
+
+def find_anomalies(readings: list, factor: float = ANOMALY_SD) -> list:
+    """Readings more than `factor` SDs from their own series' whole-session mean, by time.
+
+    Each series is judged against itself only: a humidity value is never compared with
+    a temperature mean.
+    """
+    found = []
+    for rows in _by_series(readings).values():
+        found.extend(r for r, flag in zip(rows, _outside([r.value for r in rows], factor))
+                     if flag)
+    return sorted(found, key=lambda r: r.time)
+
+
+def series_stats(readings: list) -> dict:
+    """Whole-session statistics and anomaly counts per series."""
     result = {}
-    for key, rows in grouped.items():
-        values = [r.value for r in rows]
-        latest = max(rows, key=lambda r: r.time)
-        result[key] = Stats(len(rows), latest.value, fmean(values), min(values),
-                            max(values), latest.unit)
+    for key, ordered in _by_series(readings).items():
+        values = [r.value for r in ordered]
+        result[key] = Stats(
+            count=len(ordered),
+            latest=ordered[-1].value,
+            mean=fmean(values),
+            minimum=min(values),
+            maximum=max(values),
+            unit=ordered[-1].unit,
+            median=median(values),
+            sample_sd=stdev(values) if len(values) >= 2 else None,
+            delta=ordered[-1].value - ordered[0].value,
+            anomalies=sum(_outside(values, ANOMALY_SD)),
+        )
     return result
 
 
@@ -254,6 +298,66 @@ def series_health(readings: list, meta: SessionMeta, now: datetime) -> list:
             status = "ok"
         result.append(SeriesHealth(key, len(times), interval, median(deltas) if deltas else None,
                                    max(deltas) if deltas else None, gaps, status, last))
+    return result
+
+
+# Inclusive comfort bands in the recorded units (°C and % relative humidity).
+COMFORT_RANGES = {"temperature": (20.0, 24.0), "humidity": (30.0, 60.0)}
+
+
+@dataclass(frozen=True)
+class Comfort:
+    room: str
+    share: float | None          # 0..1 of the judged time with every band met; None if no time
+    judged_seconds: float        # time covered by consecutive readings (long gaps excluded)
+    by_metric: dict              # metric -> share for that band alone (or None)
+    metrics: tuple               # comfort metrics this room actually reports
+
+
+def _share_in_range(rows: list, ranges: dict, max_gap: float | None) -> tuple:
+    """Time-weighted share during which the latest value of every series is in its band.
+
+    Each reading holds until the next reading of the room. A stretch longer than
+    `max_gap` seconds is not judged (nothing is known about it). Returns (share, seconds).
+    """
+    latest, inside, total = {}, 0.0, 0.0
+    for current, following in zip(rows, rows[1:]):
+        latest[current.key] = current.value
+        seconds = (following.time - current.time).total_seconds()
+        if seconds <= 0 or (max_gap is not None and seconds > max_gap):
+            continue
+        total += seconds
+        if all(ranges[key[2]][0] <= value <= ranges[key[2]][1] for key, value in latest.items()):
+            inside += seconds
+    return (inside / total if total > 0 else None), total
+
+
+def comfort_by_room(readings: list, meta: SessionMeta,
+                    ranges: dict | None = None) -> list:
+    """Per room: share of time inside the comfort bands, overall and per metric.
+
+    Only rooms with at least one comfort metric are listed. A room that reports only
+    temperature is judged on temperature alone (see `metrics`). Values should already
+    be calibrated. Gaps longer than GAP_FACTOR x the slowest expected interval of the
+    room's comfort series are left out; with no known interval nothing is left out.
+    """
+    ranges = COMFORT_RANGES if ranges is None else ranges
+    rooms = {}
+    for r in readings:
+        if r.key[2] in ranges:
+            rooms.setdefault(r.key[0], []).append(r)
+    result = []
+    for room in sorted(rooms):
+        rows = sorted(rooms[room], key=lambda r: r.time)
+        keys = {r.key for r in rows}
+        intervals = [meta.intervals.get(k) for k in keys]
+        known = [i for i in intervals if i is not None and i > 0]
+        max_gap = GAP_FACTOR * max(known) if known and len(known) == len(intervals) else None
+        share, seconds = _share_in_range(rows, ranges, max_gap)
+        metrics = tuple(sorted({k[2] for k in keys}))
+        by_metric = {m: _share_in_range([r for r in rows if r.key[2] == m], ranges, max_gap)[0]
+                     for m in metrics}
+        result.append(Comfort(room, share, seconds, by_metric, metrics))
     return result
 
 

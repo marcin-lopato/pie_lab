@@ -22,7 +22,8 @@ except ImportError:  # the collector needs only the standard library; the dashbo
 import room_sensors
 from room_sensors.records import UNITS
 from room_sensors.session_data import (Calibration, GAP_FACTOR, Reading, SessionMeta,
-                                       apply_calibration, calibration_label, find_gaps,
+                                       apply_calibration, calibration_label, comfort_by_room,
+                                       find_anomalies, find_gaps,
                                        read_meta, read_raw, reference_time, series_health,
                                        series_keys, series_stats, find_sessions, thin,
                                        utc_wall_clock)
@@ -178,7 +179,91 @@ class StatsChecks(unittest.TestCase):
                          (1, 7.0, 7.0, 7.0, 7.0))
 
 
+class AnomalyChecks(unittest.TestCase):
+    def spiky(self):
+        # Ten quiet readings and one spike: only the spike is beyond 2 SD.
+        return [reading(i, 20.0 + (i % 2) * 0.1) for i in range(10)] + [reading(10, 30.0)]
+
+    def test_returns_the_outlying_readings(self):
+        found = find_anomalies(self.spiky())
+        self.assertEqual([(r.time, r.value) for r in found], [(at(10), 30.0)])
+
+    def test_count_matches_series_stats(self):
+        readings = self.spiky() + [reading(i, 50.0, OFFICE) for i in range(5)]
+        self.assertEqual(series_stats(readings)[LAB].anomalies, len(find_anomalies(readings)))
+
+    def test_each_series_is_judged_on_its_own(self):
+        # A humidity of 45 is far from the temperature mean but normal for humidity.
+        readings = [reading(i, 20.0 + (i % 2) * 0.1) for i in range(10)]
+        readings += [reading(i, 45.0 + (i % 2), HUM, "%") for i in range(10)]
+        self.assertEqual(find_anomalies(readings), [])
+
+    def test_flat_or_single_series_has_no_anomalies(self):
+        self.assertEqual(find_anomalies([reading(i, 5.0) for i in range(5)]), [])
+        self.assertEqual(find_anomalies([reading(0, 5.0)]), [])
+        self.assertEqual(find_anomalies([]), [])
+
+    def test_sorted_by_time_across_series(self):
+        readings = self.spiky() + [reading(i, 1.0, OFFICE) for i in range(1, 11)] + [reading(0.5, 99.0, OFFICE)]
+        times = [r.time for r in find_anomalies(readings)]
+        self.assertEqual(times, sorted(times))
+        self.assertEqual(len(times), 2)
+
+
 HUM = ("laboratory", "station-01", "humidity")
+
+
+class ComfortChecks(unittest.TestCase):
+    def test_share_is_time_weighted(self):
+        # In range for 0..3 s, out of range for 3..4 s: 3 of 4 seconds.
+        readings = [reading(0, 21.0), reading(1, 22.0), reading(2, 23.0), reading(3, 26.0),
+                    reading(4, 21.0)]
+        (lab,) = comfort_by_room(readings, meta())
+        self.assertEqual(lab.room, "laboratory")
+        self.assertAlmostEqual(lab.share, 0.75)
+        self.assertAlmostEqual(lab.judged_seconds, 4.0)
+        self.assertEqual(lab.metrics, ("temperature",))
+
+    def test_band_edges_are_inside(self):
+        (lab,) = comfort_by_room([reading(0, 20.0), reading(1, 24.0), reading(2, 24.0)], meta())
+        self.assertEqual(lab.share, 1.0)
+
+    def test_both_metrics_must_be_in_range_at_once(self):
+        # Temperature is always fine; humidity is too high from 2 s on.
+        readings = [reading(t, 21.0) for t in range(5)]
+        readings += [reading(0.5, 45.0, HUM, "%"), reading(2, 70.0, HUM, "%")]
+        (lab,) = comfort_by_room(readings, meta())
+        self.assertEqual(lab.metrics, ("humidity", "temperature"))
+        self.assertAlmostEqual(lab.by_metric["temperature"], 1.0)
+        self.assertAlmostEqual(lab.share, 0.5)  # 0..2 s of 0..4 s
+
+    def test_one_percentage_per_room_and_other_metrics_ignored(self):
+        readings = [reading(t, 21.0) for t in range(3)] + [reading(t, 26.0, OFFICE) for t in range(3)]
+        readings += [reading(t, 1013.0, ("laboratory", "station-01", "pressure"), "hPa") for t in range(3)]
+        result = comfort_by_room(readings, meta())
+        self.assertEqual([(c.room, c.share) for c in result], [("laboratory", 1.0), ("office", 0.0)])
+
+    def test_long_gaps_are_not_judged(self):
+        # Expected every 1 s; the 10 s hole while out of range is left out.
+        readings = [reading(0, 21.0), reading(1, 30.0), reading(2, 30.0), reading(12, 21.0),
+                    reading(13, 21.0)]
+        (lab,) = comfort_by_room(readings, meta(intervals={LAB: 1.0}))
+        self.assertAlmostEqual(lab.judged_seconds, 3.0)
+        self.assertAlmostEqual(lab.share, 2 / 3)  # 0..1 and 12..13 in, 1..2 out
+        (unknown,) = comfort_by_room(readings, meta())  # interval unknown: the hole counts
+        self.assertAlmostEqual(unknown.judged_seconds, 13.0)
+        self.assertAlmostEqual(unknown.share, 2 / 13)
+
+    def test_single_reading_or_no_comfort_metric(self):
+        (lab,) = comfort_by_room([reading(0, 21.0)], meta())
+        self.assertIsNone(lab.share)
+        pressure = ("laboratory", "station-01", "pressure")
+        self.assertEqual(comfort_by_room([reading(0, 1013.0, pressure, "hPa")], meta()), [])
+
+    def test_custom_ranges(self):
+        readings = [reading(0, 25.0), reading(1, 25.0)]
+        (lab,) = comfort_by_room(readings, meta(), {"temperature": (24.5, 26.0)})
+        self.assertEqual(lab.share, 1.0)
 
 
 def at(seconds):
@@ -383,6 +468,31 @@ class DashboardSmokeChecks(TempDirTestCase):
         self.assertFalse(at.exception)
         self.assertEqual(len(self.charts(at)), 3)
         self.assertEqual(len(at.slider), 1)
+
+    def test_overview_shows_comfort_per_room(self):
+        make_session(self.root, "good", four_series_lines(), meta_dict("completed", four_sensors()))
+        at = self.open_app()
+        self.assertFalse(at.exception)
+        comfort = [m.value for m in at.metric if m.label == "Time in comfort range"]
+        self.assertEqual(comfort, ["100%", "100%"])  # laboratory, office (calibrated 21.0 → 21.02)
+        self.assertTrue(any("no humidity sensor" in t for t in self.texts(at)))
+
+    def test_compare_draws_anomalies_as_red_dots(self):
+        lines = [rec(i, value=20.0 + (i % 2) * 0.1) for i in range(10)] + [rec(10, value=30.0)]
+        make_session(self.root, "spike", lines, meta_dict("completed"))
+        at = self.open_app()
+        self.assertFalse(at.exception)
+        spec = json.loads(self.charts(at)[0].proto.spec)
+        self.assertIn("layer", spec)
+        marks = [layer["mark"] for layer in spec["layer"]]
+        self.assertTrue(any(isinstance(m, dict) and m.get("color") == "red" for m in marks))
+        self.assertTrue(any("1 anomaly in range" in t for t in self.texts(at)))
+
+    def test_compare_without_anomalies_has_no_dots(self):
+        make_session(self.root, "quick", [rec(i) for i in range(4)], meta_dict("completed"))
+        at = self.open_app()
+        self.assertFalse(at.exception)
+        self.assertNotIn("layer", json.loads(self.charts(at)[0].proto.spec))
 
     def test_compare_single_series_session_has_one_chart(self):
         make_session(self.root, "quick", [rec(i) for i in range(4)], meta_dict("completed"))
