@@ -2,3 +2,7 @@ INFO | __main__ | Loaded configuration: C:\Users\adame\Documents\Studia\PitE\roo
 INFO | run_stream | Recording session: C:\Users\adame\Documents\Studia\PitE\room_visualv2\output\sessions\20261202T000155_094791Z_fedef5e8
 INFO | run_stream | Ctrl+C received; closing the current recording.
 INFO | run_stream | Session interrupted: 518 raw readings saved
+INFO | __main__ | Loaded configuration: C:\Users\adame\Documents\Studia\PitE\pie_lab\room_visualv2\config\simulation_continuous.json
+INFO | run_stream | Recording session: C:\Users\adame\Documents\Studia\PitE\pie_lab\room_visualv2\output\sessions\20261202T080128_084646Z_6f095695
+INFO | run_stream | Ctrl+C received; closing the current recording.
+INFO | run_stream | Session interrupted: 2 raw readings saved

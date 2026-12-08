@@ -10,7 +10,7 @@ import random
 import time
 from typing import Callable, Iterator
 
-from records import UNITS, parse_record
+from room_sensors.records import UNITS, parse_record
 
 
 def sensor_values(sensor: dict) -> Iterator[float]:

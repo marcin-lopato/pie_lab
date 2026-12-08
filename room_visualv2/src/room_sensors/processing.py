@@ -5,8 +5,8 @@ File access, logging and saving belong to the application entry point.
 """
 from collections.abc import Iterable
 
-from analysis import extended_summary, select_series
-from calibration import calibrate_reading
+from room_sensors.analysis import extended_summary, select_series
+from room_sensors.calibration import calibrate_reading
 
 
 def process_readings(readings: Iterable[dict], selection: dict,

@@ -12,11 +12,11 @@ import sys
 import tempfile
 import unittest
 
-from analysis import basic_summary, select_series
-from calibration import calibrate_value
-from readers import read_csv, read_data
-from records import parse_record
-from storage import save_json
+from room_sensors.analysis import basic_summary, select_series
+from room_sensors.calibration import calibrate_value
+from room_sensors.readers import read_csv, read_data
+from room_sensors.records import parse_record
+from room_sensors.storage import save_json
 
 ROOT = Path(__file__).resolve().parents[1]
 
@@ -100,9 +100,9 @@ class BaselineChecks(unittest.TestCase):
 
     def test_imports_are_quiet(self):
         """Importing modules must not start a run or create files."""
-        code = ("import sys; sys.path.insert(0, " + repr(str(ROOT)) + "); "
-                "import run, readers, calibration, analysis, storage, logging_service; "
-                "import configuration, processing")
+        code = ("import room_sensors, room_sensors.__main__, room_sensors.launch; "
+                "from room_sensors import run, readers, calibration, analysis, storage; "
+                "from room_sensors import logging_service, configuration, processing")
         with tempfile.TemporaryDirectory() as folder:
             result = subprocess.run([sys.executable, "-B", "-c", code], cwd=folder,
                                     text=True, capture_output=True, check=True)

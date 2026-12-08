@@ -1,28 +1,28 @@
 """SOLUTION I1: the first assignment, with all choices visible in Python.
 
-Run: python run_finite.py
-Start here before moving to the configuration-based run.py. No config file is read.
+Run in the project folder: room-finite  (or python -m room_sensors.run_finite)
+Start here before moving to the configuration-based run.py (room-run). No config file is read.
 """
 import logging
 import sys
 from pathlib import Path
 
-from analysis import explore_data, extended_summary, select_series, summarise_by_series
-from calibration import calibrate_reading
-from logging_service import configure_logging
-from readers import read_data
-from records import UNITS
-from storage import save_csv, save_json, save_jsonl
+from room_sensors.analysis import explore_data, extended_summary, select_series, summarise_by_series
+from room_sensors.calibration import calibrate_reading
+from room_sensors.logging_service import configure_logging
+from room_sensors.readers import read_data
+from room_sensors.records import UNITS
+from room_sensors.storage import save_csv, save_json, save_jsonl
 
 # Path objects interpret / as joining path components, not numerical division.
-ROOT = Path(__file__).resolve().parent
+# Relative paths start in the folder you run the command in (the project folder).
 LOGGER = logging.getLogger(__name__)
-INPUT_PATH = ROOT / "data" / "readings.csv"
+INPUT_PATH = Path("data") / "readings.csv"
 INPUT_FORMAT = "csv"
 SELECTION = {"room": "laboratory", "sensor_id": "station-01", "metric": "temperature"}
 SCALE = 1.02
 OFFSET = -0.4
-OUTPUT_DIR = ROOT / "output" / "finite"
+OUTPUT_DIR = Path("output") / "finite"
 
 
 def main() -> None:
@@ -56,7 +56,7 @@ def main() -> None:
     save_csv(OUTPUT_DIR / "calibrated.csv", calibrated_readings)
     save_jsonl(OUTPUT_DIR / "calibrated.jsonl", calibrated_readings)
     save_json(OUTPUT_DIR / "summary.json", {
-        "source": {"path": str(INPUT_PATH), "format": INPUT_FORMAT},
+        "source": {"path": str(INPUT_PATH.resolve()), "format": INPUT_FORMAT},
         "series": {**SELECTION, "unit": UNITS[SELECTION["metric"]]},
         "calibration_applied": True,
         "calibration": {"enabled": True, "scale": SCALE, "offset": OFFSET},
@@ -69,11 +69,16 @@ def main() -> None:
     print("Calibrated summary:", summary)
 
 
-if __name__ == "__main__":
+def cli() -> None:
+    """Command line entry point: `room-finite` takes no arguments."""
     if len(sys.argv) > 1:
-        raise SystemExit("Run python run_finite.py without arguments; edit its visible settings.")
+        raise SystemExit("Run room-finite without arguments; edit its visible settings.")
     try:
         main()
     except (OSError, ValueError) as error:
         LOGGER.error("Run stopped: %s", error)
         raise SystemExit(1) from error
+
+
+if __name__ == "__main__":
+    cli()

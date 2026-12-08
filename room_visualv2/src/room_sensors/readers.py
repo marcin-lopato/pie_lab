@@ -7,7 +7,7 @@ import csv
 import json
 from pathlib import Path
 
-from records import FIELDS, parse_record
+from room_sensors.records import FIELDS, parse_record
 
 
 def read_csv(path: Path) -> list[dict]:

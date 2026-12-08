@@ -8,8 +8,8 @@ import json
 from math import isfinite
 from pathlib import Path
 
-from logging_service import LEVELS
-from records import UNITS
+from room_sensors.logging_service import LEVELS
+from room_sensors.records import UNITS
 
 # This is the small schema from Extension 1, not a plugin registry or manifest.
 SECTION_KEYS = {

@@ -1,9 +1,10 @@
 """Session explorer: look at a recorded sensor session in the browser.
 
-Run from the project folder:
-    python -m streamlit run dashboard.py --server.address=127.0.0.1 [-- path/to/sessions]
+Run from the project folder (after `pip install -e .[dashboard]`):
+    room-dashboard [path/to/sessions]
 
-All logic lives in session_data.py; this file only draws. Nothing is written to disk.
+launch.py starts Streamlit with this file. All logic lives in session_data.py;
+this file only draws. Nothing is written to disk.
 """
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
@@ -13,15 +14,14 @@ import altair as alt
 import pandas as pd
 import streamlit as st
 
-from session_data import (apply_calibration, calibration_label, find_sessions, read_meta,
-                          read_raw, series_health, series_keys, series_stats, thin, utc_wall_clock)
-
-HERE = Path(globals().get("__file__", "dashboard.py")).resolve().parent
+from room_sensors.session_data import (apply_calibration, calibration_label, find_sessions,
+                                       read_meta, read_raw, series_health, series_keys,
+                                       series_stats, thin, utc_wall_clock)
 
 
 def sessions_root() -> Path:
-    """First argument after `--`, else output/sessions next to this file."""
-    return Path(sys.argv[1]) if len(sys.argv) > 1 else HERE / "output" / "sessions"
+    """First argument after `--`, else output/sessions in the current folder."""
+    return Path(sys.argv[1]) if len(sys.argv) > 1 else Path.cwd() / "output" / "sessions"
 
 
 def _mtime(path: Path) -> int:

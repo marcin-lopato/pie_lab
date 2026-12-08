@@ -21,11 +21,11 @@ import time
 import unittest
 from unittest.mock import patch
 
-from recording import append_reading, create_session, write_snapshot
-from records import parse_record
-from run_configuration import load_run_config, validate_simulation
-from simulation import sensor_values, simulate_sensors, wait_until
-from streaming import build_snapshot, iter_jsonl, rolling_windows, select_calibrated
+from room_sensors.recording import append_reading, create_session, write_snapshot
+from room_sensors.records import parse_record
+from room_sensors.run_configuration import load_run_config, validate_simulation
+from room_sensors.simulation import sensor_values, simulate_sensors, wait_until
+from room_sensors.streaming import build_snapshot, iter_jsonl, rolling_windows, select_calibrated
 
 ROOT = Path(__file__).resolve().parents[1]
 
@@ -77,7 +77,7 @@ def exercise(test):
 class GeneratorTasks(unittest.TestCase):
     @exercise
     def test_G1_lazy_and_reproducible(self):
-        with patch('simulation.random.Random', wraps=random.Random) as factory:
+        with patch('room_sensors.simulation.random.Random', wraps=random.Random) as factory:
             stream = sensor_values(sensor())
             factory.assert_not_called()
             first = list(islice(stream, 6))
@@ -166,7 +166,7 @@ class GeneratorTasks(unittest.TestCase):
     @exercise
     def test_no_unused_eleventh_measurement(self):
         clock = Clock()
-        with patch('simulation.sensor_values', wraps=sensor_values) as values:
+        with patch('room_sensors.simulation.sensor_values', wraps=sensor_values) as values:
             stream = simulate_sensors([sensor()], clock=clock, sleep=clock.sleep, now=clock.now)
             rows = list(islice(stream, 10))
             self.assertEqual(len(rows), 10)
@@ -294,7 +294,7 @@ class GeneratorTasks(unittest.TestCase):
     def test_G6_optional_fsync_and_write_failure(self):
         with tempfile.TemporaryDirectory() as temp:
             with (Path(temp)/'raw.jsonl').open('x') as stream:
-                with patch('recording.os.fsync') as sync:
+                with patch('room_sensors.recording.os.fsync') as sync:
                     append_reading(stream,record(),True)
                     sync.assert_called_once_with(stream.fileno())
         stream=io.StringIO();stream.close()
@@ -426,7 +426,6 @@ class IntegrationChecks(unittest.TestCase):
         self.temp=tempfile.TemporaryDirectory();self.addCleanup(self.temp.cleanup)
         self.base=Path(self.temp.name)
         self.project=self.base/'project';self.project.mkdir()
-        for path in ROOT.glob('*.py'):shutil.copy2(path,self.project/path.name)
         shutil.copytree(ROOT/'config',self.project/'config')
         shutil.copytree(ROOT/'data',self.project/'data')
         self.path=self.project/'config/test.json'
@@ -434,7 +433,7 @@ class IntegrationChecks(unittest.TestCase):
     def run_config(self,config):
         self.path.write_text(json.dumps(config))
         started=time.monotonic()
-        result=subprocess.run([sys.executable,'-B',str(self.project/'run.py'),str(self.path)],
+        result=subprocess.run([sys.executable,'-B','-m','room_sensors.run',str(self.path)],
                               cwd=self.base,text=True,capture_output=True,timeout=10)
         return result,time.monotonic()-started
 
@@ -457,7 +456,7 @@ class IntegrationChecks(unittest.TestCase):
         metadata=json.loads((session/'session.json').read_text())
         self.assertEqual(metadata['records_saved'],10)
         self.assertEqual(metadata['selected_records'],10)
-        offline=subprocess.run([sys.executable,'-B',str(self.project/'run.py'),str(session/'offline_config.json')],
+        offline=subprocess.run([sys.executable,'-B','-m','room_sensors.run',str(session/'offline_config.json')],
                                cwd=self.base,text=True,capture_output=True,timeout=10)
         self.assertEqual(offline.returncode,0,offline.stderr)
         report=json.loads((session/'offline/summary.json').read_text())
@@ -493,7 +492,7 @@ class IntegrationChecks(unittest.TestCase):
         config=example_config();config['simulation']['max_readings']=None
         config['simulation']['sensors'][0]['interval_seconds']=0.05
         self.path.write_text(json.dumps(config))
-        process=subprocess.Popen([sys.executable,'-B','-u',str(self.project/'run.py'),str(self.path)],
+        process=subprocess.Popen([sys.executable,'-B','-u','-m','room_sensors.run',str(self.path)],
                                  cwd=self.base,text=True,stdout=subprocess.PIPE,stderr=subprocess.PIPE)
         try:
             deadline=time.monotonic()+5
@@ -516,7 +515,7 @@ class IntegrationChecks(unittest.TestCase):
 
     def test_storage_failure_is_not_a_success(self):
         # Inject a write error in this process and verify earlier data remains.
-        from run_stream import run_simulation
+        from room_sensors.run_stream import run_simulation
         config=example_config();config['simulation']['max_readings']=3
         config['simulation']['sensors'][0]['interval_seconds']=0.001
         self.path.write_text(json.dumps(config));loaded=load_run_config(self.path)
@@ -525,7 +524,7 @@ class IntegrationChecks(unittest.TestCase):
             calls.append(row)
             if len(calls)==2:raise OSError('simulated full disk')
             real_append(stream,row,fsync)
-        with patch('run_stream.append_reading',side_effect=fail_second),patch('builtins.print'):
+        with patch('room_sensors.run_stream.append_reading',side_effect=fail_second),patch('builtins.print'):
             with self.assertRaisesRegex(OSError,'full disk'):run_simulation(loaded)
         session=self.session()
         self.assertEqual(len((session/'raw.jsonl').read_text().splitlines()),1)

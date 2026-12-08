@@ -81,7 +81,7 @@ Stop the simulation normally, or wait for its count limit. Copy the exact comman
 printed by the program. It has this form:
 
 ```text
-python run.py "output/sessions/YOUR_SESSION/offline_config.json"
+room-run "output/sessions/YOUR_SESSION/offline_config.json"
 ```
 
 The filename above is a pattern, not a literal session name. Use the real path
@@ -111,8 +111,8 @@ finished archive, connect your generator reader to the bounded pipeline instead:
 ```python
 from contextlib import closing
 from pathlib import Path
-from run_configuration import load_run_config
-from streaming import iter_jsonl, select_calibrated, rolling_windows, build_snapshot
+from room_sensors.run_configuration import load_run_config
+from room_sensors.streaming import iter_jsonl, select_calibrated, rolling_windows, build_snapshot
 
 # Replace YOUR_SESSION with the actual directory printed by your simulation.
 settings = Path("output/sessions/YOUR_SESSION/offline_config.json")

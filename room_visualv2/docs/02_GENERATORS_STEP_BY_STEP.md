@@ -1,8 +1,9 @@
 # 2. Work through generators step by step
 
-Read this guide with `simulation.py` and `streaming.py` open beside it. Try the
-short examples in a Python session started in the project folder, or place them
-in a temporary scratch script beside `run.py`.
+Read this guide with `src/room_sensors/simulation.py` and `streaming.py` open beside
+it. Try the short examples in a Python session started in the project folder (after
+`pip install -e .`), or place them in a temporary scratch script there; import the
+modules from the package, e.g. `from room_sensors.simulation import sensor_values`.
 
 ## Step 1 — Observe what `yield` changes
 
@@ -54,7 +55,7 @@ After implementing G1, try:
 import json
 from itertools import islice
 from pathlib import Path
-from simulation import sensor_values
+from room_sensors.simulation import sensor_values
 
 config = json.loads(Path("config/simulation_quick.json").read_text())
 specification = config["simulation"]["sensors"][0]
@@ -145,7 +146,7 @@ When you stop early, explicitly close it, for example with `contextlib.closing`:
 from contextlib import closing
 from itertools import islice
 from pathlib import Path
-from streaming import iter_jsonl
+from room_sensors.streaming import iter_jsonl
 
 # Replace this with the raw.jsonl path printed by your completed run.
 path = Path("output/sessions/YOUR_SESSION/raw.jsonl")

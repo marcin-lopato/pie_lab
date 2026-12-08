@@ -130,9 +130,9 @@ in a separate JSON file so you retain the working examples.
 
 ## Understand how paths are resolved
 
-The default config filename is anchored beside `run.py`, using the script's
-location. An explicit config filename on the command line is resolved from your
-terminal's current directory. Paths INSIDE the config are resolved from the
+The default config filename, `config/example.json`, and any explicit config
+filename on the command line are resolved from your terminal's current directory,
+so start `room-run` in the project folder. Paths INSIDE the config are resolved from the
 config file's directory, not the terminal and not an arbitrary project root.
 
 For example, `../output/sessions` in `config/simulation_quick.json` points to the
@@ -143,7 +143,7 @@ joining; this is not division of strings.
 You can start the program from elsewhere by using an absolute config path:
 
 ```text
-python /path/to/project/run.py /path/to/project/config/simulation_quick.json
+room-run /path/to/project/config/simulation_quick.json
 ```
 
 The paths in the configuration still resolve in the same place. Configuration

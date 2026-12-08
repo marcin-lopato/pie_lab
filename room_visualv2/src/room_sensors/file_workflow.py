@@ -4,11 +4,11 @@ A file still contains a finite dataset. Do not pass an infinite generator to the
 list-building functions below. The new run.py chooses this or the streaming path.
 """
 import logging
-from analysis import explore_data, summarise_by_series
-from processing import process_readings
-from readers import read_data
-from records import UNITS
-from storage import save_csv, save_json
+from room_sensors.analysis import explore_data, summarise_by_series
+from room_sensors.processing import process_readings
+from room_sensors.readers import read_data
+from room_sensors.records import UNITS
+from room_sensors.storage import save_csv, save_json
 
 LOGGER = logging.getLogger(__name__)
 
