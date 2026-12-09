@@ -8,9 +8,9 @@ import json
 from pathlib import Path
 from typing import Iterable, Iterator
 
-from room_sensors.analysis import extended_summary
-from room_sensors.calibration import calibrate_reading
-from room_sensors.records import UNITS, parse_record
+from roompulse.analysis import extended_summary
+from roompulse.calibration import calibrate_reading
+from roompulse.records import UNITS, parse_record
 
 
 def iter_jsonl(path: Path) -> Iterator[dict]:

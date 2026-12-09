@@ -10,10 +10,10 @@ import logging
 from pathlib import Path
 import time
 
-from room_sensors.recording import (append_reading, create_session, serialisable_config,
+from roompulse.recording import (append_reading, create_session, serialisable_config,
                                     write_snapshot)
-from room_sensors.simulation import simulate_sensors
-from room_sensors.streaming import build_snapshot, rolling_windows, select_calibrated
+from roompulse.simulation import simulate_sensors
+from roompulse.streaming import build_snapshot, rolling_windows, select_calibrated
 
 LOGGER = logging.getLogger(__name__)
 
@@ -25,7 +25,7 @@ def run_simulation(config: dict) -> Path:
     LOGGER.info("Recording session: %s", session)
     print(f"Session: {session}", flush=True)
     print("First reading arrives after its configured interval. Stop with Ctrl+C.", flush=True)
-    print(f'Offline analysis: room-run "{session / "offline_config.json"}"', flush=True)
+    print(f'Offline analysis: roompulse-run "{session / "offline_config.json"}"', flush=True)
 
     count = 0  # Counts ALL raw records, not just the selected series.
     selected_count = 0

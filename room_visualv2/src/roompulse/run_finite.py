@@ -1,18 +1,18 @@
 """SOLUTION I1: the first assignment, with all choices visible in Python.
 
-Run in the project folder: room-finite  (or python -m room_sensors.run_finite)
-Start here before moving to the configuration-based run.py (room-run). No config file is read.
+Run in the project folder: roompulse-finite  (or python -m roompulse.run_finite)
+Start here before moving to the configuration-based run.py (roompulse-run). No config file is read.
 """
 import logging
 import sys
 from pathlib import Path
 
-from room_sensors.analysis import explore_data, extended_summary, select_series, summarise_by_series
-from room_sensors.calibration import calibrate_reading
-from room_sensors.logging_service import configure_logging
-from room_sensors.readers import read_data
-from room_sensors.records import UNITS
-from room_sensors.storage import save_csv, save_json, save_jsonl
+from roompulse.analysis import explore_data, extended_summary, select_series, summarise_by_series
+from roompulse.calibration import calibrate_reading
+from roompulse.logging_service import configure_logging
+from roompulse.readers import read_data
+from roompulse.records import UNITS
+from roompulse.storage import save_csv, save_json, save_jsonl
 
 # Path objects interpret / as joining path components, not numerical division.
 # Relative paths start in the folder you run the command in (the project folder).
@@ -70,9 +70,9 @@ def main() -> None:
 
 
 def cli() -> None:
-    """Command line entry point: `room-finite` takes no arguments."""
+    """Command line entry point: `roompulse-finite` takes no arguments."""
     if len(sys.argv) > 1:
-        raise SystemExit("Run room-finite without arguments; edit its visible settings.")
+        raise SystemExit("Run roompulse-finite without arguments; edit its visible settings.")
     try:
         main()
     except (OSError, ValueError) as error:

@@ -14,13 +14,13 @@ import sys
 import tempfile
 import unittest
 
-from room_sensors.analysis import explore_data, extended_summary, summarise_by_series
-from room_sensors.calibration import calibrate_reading
-from room_sensors.configuration import load_config, resolve_paths, validate_config
-from room_sensors.logging_service import configure_logging
-from room_sensors.processing import process_readings
-from room_sensors.readers import read_csv, read_json, read_jsonl
-from room_sensors.storage import save_csv, save_jsonl
+from roompulse.analysis import explore_data, extended_summary, summarise_by_series
+from roompulse.calibration import calibrate_reading
+from roompulse.configuration import load_config, resolve_paths, validate_config
+from roompulse.logging_service import configure_logging
+from roompulse.processing import process_readings
+from roompulse.readers import read_csv, read_json, read_jsonl
+from roompulse.storage import save_csv, save_jsonl
 
 ROOT = Path(__file__).resolve().parents[1]
 
@@ -360,7 +360,7 @@ class ApplicationChecks(unittest.TestCase):
         shutil.copytree(ROOT / "config", self.project / "config")
         self.config_path = self.project / "config" / "example.json"
 
-    def run_script(self, module="room_sensors.run", *args, cwd=None):
+    def run_script(self, module="roompulse.run", *args, cwd=None):
         # Like typing the command in the project folder, unless another folder is given.
         return subprocess.run([sys.executable, "-B", "-m", module, *args],
                               cwd=cwd or self.project, text=True, capture_output=True, timeout=15)
@@ -399,7 +399,7 @@ class ApplicationChecks(unittest.TestCase):
         self.assertEqual(summaries[0], summaries[2])
 
     def test_explicit_config_argument_is_relative_to_calling_directory(self):
-        result = self.run_script("room_sensors.run", "project/config/example.json", cwd=self.base)
+        result = self.run_script("roompulse.run", "project/config/example.json", cwd=self.base)
         self.assertEqual(result.returncode, 0, result.stderr)
         self.assertAlmostEqual(self.report()["summary"]["mean"], 21.02)
 
@@ -470,7 +470,7 @@ class ApplicationChecks(unittest.TestCase):
         self.assertEqual(len(read_csv(self.project / "output" / "calibrated.csv")), 6)
 
     def test_finite_assignment_entry_point(self):
-        result = self.run_script("room_sensors.run_finite")
+        result = self.run_script("roompulse.run_finite")
         self.assertEqual(result.returncode, 0, result.stderr)
         folder = self.project / "output" / "finite"
         csv_rows = read_csv(folder / "calibrated.csv")
@@ -480,7 +480,7 @@ class ApplicationChecks(unittest.TestCase):
         self.assertEqual(report["raw_exploration"]["record_count"], 36)
 
     def test_importing_both_entry_points_does_not_create_outputs(self):
-        code = "import room_sensors.run, room_sensors.run_finite"
+        code = "import roompulse.run, roompulse.run_finite"
         result = subprocess.run([sys.executable, "-B", "-c", code], cwd=self.project,
                                 text=True, capture_output=True, timeout=15)
         self.assertEqual(result.returncode, 0, result.stderr)
@@ -489,10 +489,10 @@ class ApplicationChecks(unittest.TestCase):
         self.assertFalse((self.project / "output").exists())
 
     def test_missing_config_and_extra_arguments_are_not_silently_ignored(self):
-        result = self.run_script("room_sensors.run", "does-not-exist.json")
+        result = self.run_script("roompulse.run", "does-not-exist.json")
         self.assertEqual(result.returncode, 1)
         self.assertIn("Run stopped", result.stderr)
-        result = self.run_script("room_sensors.run", "one.json", "two.json")
+        result = self.run_script("roompulse.run", "one.json", "two.json")
         self.assertEqual(result.returncode, 2)
         self.assertFalse((self.project / "output").exists())
 

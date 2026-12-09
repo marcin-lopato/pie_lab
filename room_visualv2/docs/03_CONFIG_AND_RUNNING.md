@@ -132,7 +132,7 @@ in a separate JSON file so you retain the working examples.
 
 The default config filename, `config/example.json`, and any explicit config
 filename on the command line are resolved from your terminal's current directory,
-so start `room-run` in the project folder. Paths INSIDE the config are resolved from the
+so start `roompulse-run` in the project folder. Paths INSIDE the config are resolved from the
 config file's directory, not the terminal and not an arbitrary project root.
 
 For example, `../output/sessions` in `config/simulation_quick.json` points to the
@@ -143,7 +143,7 @@ joining; this is not division of strings.
 You can start the program from elsewhere by using an absolute config path:
 
 ```text
-room-run /path/to/project/config/simulation_quick.json
+roompulse-run /path/to/project/config/simulation_quick.json
 ```
 
 The paths in the configuration still resolve in the same place. Configuration

@@ -19,9 +19,9 @@ try:
 except ImportError:  # the collector needs only the standard library; the dashboard is optional
     AppTest = None
 
-import room_sensors
-from room_sensors.records import UNITS
-from room_sensors.session_data import (Calibration, GAP_FACTOR, Reading, SessionMeta,
+import roompulse
+from roompulse.records import UNITS
+from roompulse.session_data import (Calibration, GAP_FACTOR, Reading, SessionMeta,
                                        apply_calibration, calibration_label, comfort_by_room,
                                        find_anomalies, find_gaps,
                                        read_meta, read_raw, reference_time, series_health,
@@ -377,8 +377,8 @@ class DiscoveryChecks(TempDirTestCase):
         self.assertTrue(all(b > a for a, b in zip(thinned, thinned[1:])))
 
 
-# The same dashboard.py that `room-dashboard` launches: the imported package's copy.
-DASHBOARD = Path(room_sensors.__file__).with_name("dashboard.py")
+# The same dashboard.py that `roompulse-dashboard` launches: the imported package's copy.
+DASHBOARD = Path(roompulse.__file__).with_name("dashboard.py")
 HUMIDITY = ("laboratory", "station-01", "humidity")
 PRESSURE = ("laboratory", "station-01", "pressure")
 
@@ -493,6 +493,21 @@ class DashboardSmokeChecks(TempDirTestCase):
         at = self.open_app()
         self.assertFalse(at.exception)
         self.assertNotIn("layer", json.loads(self.charts(at)[0].proto.spec))
+
+    def test_compare_time_axis_uses_24_hour_clock(self):
+        # Vega's default "%I:%M" would label 00:03 UTC as "12:03" (no AM/PM shown).
+        spiky = [rec(i, value=20.0 + (i % 2) * 0.1) for i in range(10)] + [rec(10, value=30.0)]
+        for name, lines in (("plain", [rec(i) for i in range(4)]), ("layered", spiky)):
+            root = self.root / name
+            root.mkdir()
+            make_session(root, "s", lines, meta_dict("completed"))
+            with patch.object(sys, "argv", ["dashboard.py", str(root)]):
+                at = AppTest.from_file(str(DASHBOARD), default_timeout=60).run()
+            self.assertFalse(at.exception)
+            spec = json.loads(self.charts(at)[0].proto.spec)
+            parts = spec.get("layer", [spec])
+            formats = {part["encoding"]["x"].get("axis", {}).get("format") for part in parts}
+            self.assertEqual(formats, {"%H:%M"}, name)
 
     def test_compare_single_series_session_has_one_chart(self):
         make_session(self.root, "quick", [rec(i) for i in range(4)], meta_dict("completed"))

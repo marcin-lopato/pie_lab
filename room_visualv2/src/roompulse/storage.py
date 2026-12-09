@@ -8,7 +8,7 @@ import json
 from pathlib import Path
 from typing import Union
 
-from room_sensors.records import FIELDS
+from roompulse.records import FIELDS
 
 
 def save_json(path: Path, data: Union[dict, list]) -> None:

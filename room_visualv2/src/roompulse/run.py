@@ -1,6 +1,6 @@
 """Choose files or simulated sensors from JSON.
 
-Run `room-run` (or `python -m room_sensors`) in the project folder for the finite
+Run `roompulse-run` (or `python -m roompulse`) in the project folder for the finite
 example, or pass one of the JSON files under config/. Importing this module starts
 neither acquisition nor file writing.
 """
@@ -8,10 +8,10 @@ import argparse
 import logging
 from pathlib import Path
 
-from room_sensors.file_workflow import run_files
-from room_sensors.logging_service import configure_logging
-from room_sensors.run_configuration import load_run_config
-from room_sensors.run_stream import run_simulation
+from roompulse.file_workflow import run_files
+from roompulse.logging_service import configure_logging
+from roompulse.run_configuration import load_run_config
+from roompulse.run_stream import run_simulation
 
 # Relative to the folder you run the command in, like every other CLI path.
 DEFAULT_CONFIG = Path("config") / "example.json"
@@ -30,8 +30,8 @@ def main(config_path: Path = DEFAULT_CONFIG) -> None:
 
 
 def cli(argv: list[str] | None = None) -> None:
-    """Command line entry point: `room-run [config.json]`."""
-    parser = argparse.ArgumentParser(prog="room-run",
+    """Command line entry point: `roompulse-run [config.json]`."""
+    parser = argparse.ArgumentParser(prog="roompulse-run",
                                      description="Read a file or record paced sensor generators.")
     parser.add_argument("config", nargs="?", type=Path, default=DEFAULT_CONFIG,
                         help="JSON configuration (relative paths start in your terminal directory; "

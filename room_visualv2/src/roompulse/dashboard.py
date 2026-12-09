@@ -1,7 +1,7 @@
 """Session explorer: look at a recorded sensor session in the browser.
 
 Run from the project folder (after `pip install -e .[dashboard]`):
-    room-dashboard [path/to/sessions]
+    roompulse-dashboard [path/to/sessions]
 
 launch.py starts Streamlit with this file. All logic lives in session_data.py;
 this file only draws. Nothing is written to disk.
@@ -14,7 +14,7 @@ import altair as alt
 import pandas as pd
 import streamlit as st
 
-from room_sensors.session_data import (ANOMALY_SD, COMFORT_RANGES, apply_calibration,
+from roompulse.session_data import (ANOMALY_SD, COMFORT_RANGES, apply_calibration,
                                        calibration_label, comfort_by_room, find_anomalies,
                                        find_sessions, read_meta, read_raw, series_health,
                                        series_keys, series_stats, thin, utc_wall_clock)
@@ -170,7 +170,8 @@ def render_compare(readings, session="session"):
         rows = [(utc_wall_clock(r.time), r.value, f"{r.key[0]} / {r.key[1]}")
                 for rows_ in by_series.values() for r in thin(rows_)]
         frame = pd.DataFrame(rows, columns=["time", "value", "series"])
-        x = alt.X("time:T", title="Time (UTC)")
+        # 24-hour labels: Vega's default "%I:%M" shows 00:03 as "12:03" without AM/PM.
+        x = alt.X("time:T", title="Time (UTC)", axis=alt.Axis(format="%H:%M"))
         y = alt.Y("value:Q", title=title, scale=alt.Scale(zero=False))
         chart = alt.Chart(frame).mark_line().encode(
             x=x, y=y, color=alt.Color("series:N", title="Series"),
@@ -238,9 +239,10 @@ def render_session(info):
 
 
 def main():
-    st.set_page_config(page_title="Room sensors – session explorer", layout="wide")
+    st.set_page_config(page_title="RoomPulse – session explorer", layout="wide")
     root = sessions_root()
-    st.sidebar.title("Session explorer")
+    st.sidebar.title("RoomPulse")
+    st.sidebar.caption("Session explorer")
     st.sidebar.button("Reload / rescan")  # any click reruns the script: rescans the folder
     sessions = find_sessions(root)
     if not sessions:

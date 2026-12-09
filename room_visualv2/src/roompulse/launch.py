@@ -1,8 +1,8 @@
-"""`room-dashboard [path/to/sessions]`: start the session explorer on 127.0.0.1.
+"""`roompulse-dashboard [path/to/sessions]`: start the session explorer on 127.0.0.1.
 
 Streamlit runs a script file, not a function, so this launcher hands it the path
 of dashboard.py inside the installed package. Extra Streamlit options go before
-the sessions folder, e.g. `room-dashboard --server.port=8600 output/sessions`.
+the sessions folder, e.g. `roompulse-dashboard --server.port=8600 output/sessions`.
 """
 from pathlib import Path
 import sys

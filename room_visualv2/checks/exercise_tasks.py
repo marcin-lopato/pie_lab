@@ -12,14 +12,14 @@ from pathlib import Path
 import tempfile
 import unittest
 
-from room_sensors.analysis import explore_data, extended_summary, summarise_by_series
-from room_sensors.calibration import calibrate_reading
-from room_sensors.configuration import load_config, resolve_paths, validate_config
-from room_sensors.logging_service import configure_logging
-from room_sensors.processing import process_readings
-from room_sensors.readers import read_csv, read_json, read_jsonl
-from room_sensors.records import FIELDS
-from room_sensors.storage import save_csv, save_jsonl
+from roompulse.analysis import explore_data, extended_summary, summarise_by_series
+from roompulse.calibration import calibrate_reading
+from roompulse.configuration import load_config, resolve_paths, validate_config
+from roompulse.logging_service import configure_logging
+from roompulse.processing import process_readings
+from roompulse.readers import read_csv, read_json, read_jsonl
+from roompulse.records import FIELDS
+from roompulse.storage import save_csv, save_jsonl
 
 ROOT = Path(__file__).resolve().parents[1]
 

@@ -2,9 +2,9 @@
 > student starter so that you can compare the tasks with the completed code.
 > Statements about unfinished functions or the original uncalibrated first
 > run describe the starter, not this solved folder. Start with `run_finite.py`
-> (`room-finite`) for I1 or `run.py` (`room-run`) for X4. In this folder the
-> modules live in `src/room_sensors/`, and the starter's `python run.py` is
-> `room-run`. See `SOLUTIONS.md` for every completed task.
+> (`roompulse-finite`) for I1 or `run.py` (`roompulse-run`) for X4. In this folder the
+> modules live in `src/roompulse/`, and the starter's `python run.py` is
+> `roompulse-run`. See `SOLUTIONS.md` for every completed task.
 
 # Your first assignment: a finite sensor-data pipeline
 
@@ -60,7 +60,7 @@ project folder:
 
 ```python
 from pathlib import Path
-from room_sensors.readers import read_csv, read_json
+from roompulse.readers import read_csv, read_json
 
 csv_records = read_csv(Path("data/readings.csv"))
 json_records = read_json(Path("data/readings.json"))

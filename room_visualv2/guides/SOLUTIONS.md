@@ -55,7 +55,7 @@ From a Python session opened in this folder, compare all three formats:
 
 ```python
 from pathlib import Path
-from room_sensors.readers import read_csv, read_json, read_jsonl
+from roompulse.readers import read_csv, read_json, read_jsonl
 
 csv_records = read_csv(Path("data/readings.csv"))
 json_records = read_json(Path("data/readings.json"))
@@ -156,11 +156,11 @@ mode. A serialisation error therefore does not first erase an old valid file.
 This is a small safeguard, not a transactional write protocol. Disk errors can
 still interrupt writes; the CSV writer also assumes already validated records.
 
-Try a round trip after `room-finite`:
+Try a round trip after `roompulse-finite`:
 
 ```python
 from pathlib import Path
-from room_sensors.readers import read_csv, read_jsonl
+from roompulse.readers import read_csv, read_jsonl
 
 csv_rows = read_csv(Path("output/finite/calibrated.csv"))
 jsonl_rows = read_jsonl(Path("output/finite/calibrated.jsonl"))
@@ -230,7 +230,7 @@ values even when calibration is disabled.
 There are two different starting points:
 
 ```text
-room-run project/config/example.json
+roompulse-run project/config/example.json
          ^ relative to the terminal's current working directory
 
 "input": {"path": "../data/readings.csv", ...}
@@ -238,7 +238,7 @@ room-run project/config/example.json
 ```
 
 The default configuration path, `DEFAULT_CONFIG = Path("config") / "example.json"`,
-is relative too: it starts in the terminal's directory, so run `room-run` from the
+is relative too: it starts in the terminal's directory, so run `roompulse-run` from the
 project folder. (Before packaging it started beside `run.py`, using
 `ROOT = Path(__file__).resolve().parent`; an installed package's `__file__` points
 into the Python installation, not your project.) A `Path` object's `/` operator

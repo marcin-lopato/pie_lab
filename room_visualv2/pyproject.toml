@@ -3,7 +3,7 @@ requires = ["setuptools>=68"]
 build-backend = "setuptools.build_meta"
 
 [project]
-name = "room-sensors"
+name = "roompulse"
 version = "0.1.0"
 description = "Read, calibrate, record and explore room sensor data."
 readme = "README.md"
@@ -14,9 +14,9 @@ dependencies = []  # the collector uses only the standard library
 dashboard = ["streamlit>=1.37,<2"]
 
 [project.scripts]
-room-run = "room_sensors.run:cli"
-room-finite = "room_sensors.run_finite:cli"
-room-dashboard = "room_sensors.launch:main"
+roompulse-run = "roompulse.run:cli"
+roompulse-finite = "roompulse.run_finite:cli"
+roompulse-dashboard = "roompulse.launch:main"
 
 [tool.setuptools.packages.find]
 where = ["src"]

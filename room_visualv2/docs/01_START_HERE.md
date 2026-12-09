@@ -19,14 +19,14 @@ The archive keeps **all channels, before calibration**. The window gives the liv
 summary in `latest.json`. The browser view of a finished or running recording is
 the session explorer, described in `05_DASHBOARD.md`.
 
-The code is the package `room_sensors` in `src/room_sensors/`; every module named
+The code is the package `roompulse` in `src/roompulse/`; every module named
 below (`simulation.py`, `streaming.py`, …) lives there. Open a terminal inside the
 project folder, install the package once in editable mode (your edits take effect
 without reinstalling), and confirm the previous workflow works:
 
 ```bash
 python -m pip install -e .
-room-run
+roompulse-run
 ```
 
 Run the commands from the project folder: `config/` and `data/` are found there.
@@ -79,9 +79,9 @@ no task skips.
 Simulation needs G1, G2, G4, G5, and G6. Start with the quick example:
 
 ```bash
-room-run config/simulation_quick.json
-room-run config/simulation_10_readings.json
-room-run config/simulation_continuous.json
+roompulse-run config/simulation_quick.json
+roompulse-run config/simulation_10_readings.json
+roompulse-run config/simulation_continuous.json
 ```
 
 The examples use 0.2-second sampling, 5-second sampling, and continuous multiple

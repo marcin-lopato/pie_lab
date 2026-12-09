@@ -9,8 +9,8 @@ import json
 from math import isfinite
 from pathlib import Path
 
-from room_sensors.configuration import validate_config, resolve_paths
-from room_sensors.records import UNITS
+from roompulse.configuration import validate_config, resolve_paths
+from roompulse.records import UNITS
 
 
 def exact_keys(value, keys: set, label: str) -> None:

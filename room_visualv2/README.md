@@ -1,14 +1,15 @@
-# Room sensors
+# RoomPulse
 
-A small Python project in three layers: read and calibrate sensor data from files, record
+*Live insight into every room.* RoomPulse is a small Python project in three layers: read and calibrate sensor data from files, record
 simulated paced sensors to disk, and look at the recordings in a browser. The code is an
-installable package, `room_sensors` (in `src/`), with three commands; there is no database and
-no web service.
+installable package, `roompulse` (in `src/`), with three commands; there is no database and
+no web service. The project, the package (`roompulse`) and its commands (`roompulse-*`) share
+one name.
 
 ```text
-files ──► select → calibrate → summary                      (room-run, files mode)
-sensors ► raw.jsonl ► select/calibrate ► window ► latest.json   (room-run, simulation mode)
-raw.jsonl + session.json ──► session explorer in the browser    (room-dashboard)
+files ──► select → calibrate → summary                      (roompulse-run, files mode)
+sensors ► raw.jsonl ► select/calibrate ► window ► latest.json   (roompulse-run, simulation mode)
+raw.jsonl + session.json ──► session explorer in the browser    (roompulse-dashboard)
 ```
 
 ## Install
@@ -21,7 +22,7 @@ python -m pip install -e .      # the collector: standard library only
 python -m pip install -e .[dashboard]   # the same, plus Streamlit for the browser view
 ```
 
-`-e` (editable) installs a link to `src/room_sensors/`, so your edits take effect without
+`-e` (editable) installs a link to `src/roompulse/`, so your edits take effect without
 reinstalling.
 
 ## Quick start
@@ -30,13 +31,13 @@ Run the commands from the project folder: the default `config/`, `data/` and `ou
 looked up there. Paths *inside* a configuration file are resolved beside that file.
 
 ```bash
-room-run                                    # finite file example (config/example.json)
-room-run config/simulation_quick.json       # 10 simulated readings, 0.2 s apart
-room-run config/simulation_continuous.json  # four channels until Ctrl+C
-room-finite                                 # the first, setting-free assignment
+roompulse-run                                    # finite file example (config/example.json)
+roompulse-run config/simulation_quick.json       # 10 simulated readings, 0.2 s apart
+roompulse-run config/simulation_continuous.json  # four channels until Ctrl+C
+roompulse-finite                                 # the first, setting-free assignment
 ```
 
-`python -m room_sensors [config.json]` is the same as `room-run`.
+`python -m roompulse [config.json]` is the same as `roompulse-run`.
 
 Recordings go to `output/sessions/<timestamp>_<id>/`:
 
@@ -45,15 +46,15 @@ Recordings go to `output/sessions/<timestamp>_<id>/`:
 | `raw.jsonl` | every reading of every channel, **before** calibration (the archive) |
 | `session.json` | settings, status (`running` / `completed` / `interrupted` / `failed`), counts |
 | `latest.json` | the selected series: bounded window, points and statistics (replaced, not appended) |
-| `offline_config.json` | ready-made configuration that re-analyses the recording: `room-run <path>` |
+| `offline_config.json` | ready-made configuration that re-analyses the recording: `roompulse-run <path>` |
 
 ## Session explorer (browser view)
 
 A read-only Streamlit page (Python 3.11+, optional) for looking at the recordings:
 
 ```bash
-room-dashboard                      # sessions in ./output/sessions, on 127.0.0.1
-room-dashboard path/to/sessions     # another folder
+roompulse-dashboard                   # sessions in ./output/sessions, on 127.0.0.1
+roompulse-dashboard path/to/sessions  # another folder
 ```
 
 Pick a session in the sidebar, then switch between three views: **Room overview** (per room the
@@ -72,12 +73,12 @@ Details: [docs/05_DASHBOARD.md](docs/05_DASHBOARD.md).
 
 ## Layout
 
-All modules are in `src/room_sensors/`:
+All modules are in `src/roompulse/`:
 
 | Path | Role |
 |---|---|
-| `run.py`, `run_finite.py` | entry points (`room-run`, `room-finite`): configured run (files or simulation) and the first, setting-free assignment |
-| `__main__.py`, `launch.py` | `python -m room_sensors`; `room-dashboard` (starts Streamlit with `dashboard.py`) |
+| `run.py`, `run_finite.py` | entry points (`roompulse-run`, `roompulse-finite`): configured run (files or simulation) and the first, setting-free assignment |
+| `__main__.py`, `launch.py` | `python -m roompulse`; `roompulse-dashboard` (starts Streamlit with `dashboard.py`) |
 | `configuration.py`, `run_configuration.py`, `logging_service.py` | JSON validation, path resolution, logging |
 | `records.py`, `readers.py`, `storage.py` | the reading record, CSV/JSON/JSONL readers and writers |
 | `calibration.py`, `analysis.py`, `processing.py` | `scale × x + offset`, statistics, the pure processing core |
@@ -113,5 +114,5 @@ Reference guides in `guides/`: `STUDENT_GUIDE.md` and `EXTENSION_1.md` (earlier 
 `SOLUTIONS.md` and `GENERATOR_SOLUTIONS.md` (explanations), `DATA_CONTRACT.md` (record format),
 `PROGRESS.md` (task map).
 
-Only the collector (`room-run`) writes sessions; one writer per session folder. The browser view
+Only the collector (`roompulse-run`) writes sessions; one writer per session folder. The browser view
 has no authentication, so keep it on `127.0.0.1`.

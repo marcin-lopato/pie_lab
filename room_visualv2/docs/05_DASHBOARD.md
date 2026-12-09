@@ -12,16 +12,16 @@ project folder:
 
 ```bash
 python -m pip install -e .[dashboard]
-room-dashboard
+roompulse-dashboard
 ```
 
-`room-dashboard` (in `src/room_sensors/launch.py`) runs
+`roompulse-dashboard` (in `src/roompulse/launch.py`) runs
 `streamlit run dashboard.py --server.address=127.0.0.1` for you. The default folder is
 `output/sessions` in the folder you start it from; to read another one, name it:
-`room-dashboard path/to/sessions`. Streamlit options go first, in `--name=value` form,
-e.g. `room-dashboard --server.port=8600 path/to/sessions`.
+`roompulse-dashboard path/to/sessions`. Streamlit options go first, in `--name=value` form,
+e.g. `roompulse-dashboard --server.port=8600 path/to/sessions`.
 
-Record something first, for example `room-run config/simulation_continuous.json`
+Record something first, for example `roompulse-run config/simulation_continuous.json`
 (stop with Ctrl+C). A session that is still `running` refreshes by itself (see below).
 The list of sessions is read when the page loads: press **Reload / rescan** in the sidebar
 to pick up a session that was started after you opened the page. The selected session
